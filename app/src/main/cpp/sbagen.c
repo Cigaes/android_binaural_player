@@ -9,15 +9,15 @@
 //	" This program is free software; you can redistribute it and/or modify
 //	  it under the terms of the GNU General Public License as published by
 //	  the Free Software Foundation, version 2.
-//	  
+//
 //	  This program is distributed in the hope that it will be useful,
 //	  but WITHOUT ANY WARRANTY; without even the implied warranty of
 //	  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //	  GNU General Public License for more details. "
 //
 //	See the file COPYING for details of this license.
-//	
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+//
+//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 //
 //	Some code fragments in the Win32 audio handling are based on
 //	code from PLIB (c) 2001 by Steve Baker, originally released
@@ -162,7 +162,7 @@ struct Channel {
   int typ;			// Current type: 0 off, 1 binaural, 2 pink noise, 3 bell, 4 spin,
    				//   5 mix, 6 mixspin, 7 mixbeat, -1 to -100 wave00 to wave99
   int amp, amp2;		// Current state, according to current type
-  int inc1, off1;		//  ::  (for binaural tones, offset + increment into sine 
+  int inc1, off1;		//  ::  (for binaural tones, offset + increment into sine
   int inc2, off2;		//  ::   table * 65536)
 };
 
@@ -233,7 +233,7 @@ static int tty_erase;		// Chars to erase from current line (for ESC[K emulation)
 static int mix_flag= 0;		// Has 'mix/*' been used in the sequence?
 
 static int opt_c;		// Number of -c option points provided (max 16)
-static struct AmpAdj { 
+static struct AmpAdj {
    double freq, adj;
 } ampadj[16];			// List of maximum 16 (freq,adj) pairs, freq-increasing order
 
@@ -260,7 +260,7 @@ inline int t_mid(int t0, int t1) {		// Midpoint of period from t0 to t1
 //	Handle an option string, disabled in the library
 //
 
-static int 
+static int
 handleOptions(char *str0) {
    if(strcmp(str0, "-SE") == 0)
       return 0;
@@ -276,13 +276,13 @@ int
 setupOptC(const char *spec) {
    const char *p= spec, *q;
    int a, b;
-   
+
    while (1) {
       while (isspace(*p) || *p == ',') p++;
       if (!*p) break;
 
       if (opt_c >= sizeof(ampadj) / sizeof(ampadj[0])) {
-	 error("Too many -c option frequencies; maxmimum is %d", 
+	 error("Too many -c option frequencies; maxmimum is %d",
 	       sizeof(ampadj) / sizeof(ampadj[0]));
 	 return -1;
       }
@@ -297,14 +297,14 @@ setupOptC(const char *spec) {
 
    // Sort the list
    for (a= 0; a<opt_c; a++)
-      for (b= a+1; b<opt_c; b++) 
+      for (b= a+1; b<opt_c; b++)
 	 if (ampadj[a].freq > ampadj[b].freq) {
 	    double tmp;
 	    tmp= ampadj[a].freq; ampadj[a].freq= ampadj[b].freq; ampadj[b].freq= tmp;
 	    tmp= ampadj[a].adj; ampadj[a].adj= ampadj[b].adj; ampadj[b].adj= tmp;
 	 }
    return 0;
-      
+
  bad:
    error("Bad -c option spec; expecting <freq>=<amp>[,<freq>=<amp>]...:\n  %s", spec);
    return -1;
@@ -323,7 +323,7 @@ init_sin_table(void) {
   return 0;
 }
 
-static void 
+static void
 error(char *fmt, ...) {
   va_list ap; va_start(ap, fmt);
   vsnprintf(error_message, sizeof(error_message), fmt, ap);
@@ -377,7 +377,7 @@ static int nt_off;
 static int noise_buf[256];
 static uchar noise_off= 0;
 
-static inline int 
+static inline int
 noise2() {
   int tot;
   int off= nt_off++;
@@ -401,36 +401,12 @@ noise2() {
   return noise_buf[noise_off++]= (tot >> NS_ADJ);
 }
 
-//	//
-//	//	Generate next sample for simulated pink noise, scaled the same
-//	//	as the sin_table[].  This version uses a library random number
-//	//	generator, and no smoothing.
-//	//
-//	
-//	inline double 
-//	noise() {
-//	  int tot= 0;
-//	  int bit= ~0;
-//	  int a;
-//	  int off;
-//	
-//	  ns_tbl[ns_off]= (rand() - (RAND_MAX / 2)) / (NS_BIT + 1);
-//	  off= ns_off;
-//	  for (a= 0; a<=NS_BIT; a++, bit <<= 1) {
-//	    off &= bit;
-//	    tot += ns_tbl[off];
-//	  }
-//	  ns_off= (ns_off + 1) & ((1<<NS_BIT) - 1);
-//	
-//	  return tot * (ST_AMP / (RAND_MAX * 0.5));
-//	}
-
 //
 //	Play loop
 //
 
 static int
-loop() {	
+loop() {
   int c, cnt;
   int now_lo= 0;			// Low-order 16 bits of 'now' (fractional)
   int err_lo= 0;
@@ -445,7 +421,7 @@ loop() {
   byte_count= out_bps * (S64)(t_per0(now, fast_tim1) * 0.001 * out_rate);
 
   corrVal(0);		// Get into correct period
-  
+
   while (1) {
     for (c= 0; c < cnt; c++) {
       corrVal(1);
@@ -503,7 +479,7 @@ outChunk() {
       } else {
 	 tot1= tot2= 0;
       }
-      
+
       ch= &chan[0];
       for (a= 0; a<N_CH; a++, ch++) switch (ch->typ) {
        case 0:
@@ -555,18 +531,7 @@ outChunk() {
 	  break;
       }
 
-
-      // // Add pink noise as dithering
-      // tot1 += (ns >> NS_DITHER) + 0x8000;
-      // tot2 += (ns >> NS_DITHER) + 0x8000;
-      
-      // // Add white noise as dithering
-      // tot1 += (seed >> 1) + 0x8000;
-      // tot2 += (seed >> 1) + 0x8000;
-
-      // White noise dither; you could also try (rand0-rand1) for a
-      // dither with more high frequencies
-      rand0= rand1; 
+      rand0= rand1;
       rand1= (rand0 * 0x660D + 0xF35F) & 0xFFFF;
       if (tot1 <= 0x7FFF0000) tot1 += rand0;
       if (tot2 <= 0x7FFF0000) tot2 += rand0;
@@ -593,13 +558,13 @@ outChunk() {
       return -1;
   }
   return 1;
-} 
+}
 
 //
 //	Calculate amplitude adjustment factor for frequency 'freq'
 //
 
-static double 
+static double
 ampAdjust(double freq) {
    int a;
    struct AmpAdj *p0, *p1;
@@ -608,23 +573,23 @@ ampAdjust(double freq) {
    if (freq <= ampadj[0].freq) return ampadj[0].adj;
    if (freq >= ampadj[opt_c-1].freq) return ampadj[opt_c-1].adj;
 
-   for (a= 1; a<opt_c; a++) 
-      if (freq < ampadj[a].freq) 
+   for (a= 1; a<opt_c; a++)
+      if (freq < ampadj[a].freq)
 	 break;
-   
+
    p0= &ampadj[a-1];
    p1= &ampadj[a];
-      
+
    return p0->adj + (p1->adj - p0->adj) * (freq - p0->freq) / (p1->freq - p0->freq);
 }
-   
+
 
 //
 //	Correct channel values and types according to current period,
 //	and current time
 //
 
-static void 
+static void
 corrVal(int running) {
    int a;
    int t0= per->tim;
@@ -633,7 +598,7 @@ corrVal(int running) {
    Voice *v0, *v1, *vv;
    double rat0, rat1;
    int trigger= 0;
-   
+
    // Move to the correct period
    while ((now >= t0) ^ (now >= t1) ^ (t1 > t0)) {
       per= per->nxt;
@@ -641,13 +606,13 @@ corrVal(int running) {
       t1= per->nxt->tim;
       if (running) {
 	 if (tty_erase) {
-	    fprintf(stderr, "%*s\r", tty_erase, ""); 
+	    fprintf(stderr, "%*s\r", tty_erase, "");
 	    tty_erase= 0;
 	 }
       }
       trigger= 1;		// Trigger bells or whatever
    }
-   
+
    // Run through to calculate voice settings for current time
    rat1= t_per0(t0, now) / (double)t_per24(t0, t1);
    rat0= 1 - rat1;
@@ -656,7 +621,7 @@ corrVal(int running) {
       v0= &per->v0[a];
       v1= &per->v1[a];
       vv= &ch->v;
-      
+
       if (vv->typ != v0->typ) {
 	 switch (vv->typ= ch->typ= v0->typ) {
 	  case 1:
@@ -673,7 +638,7 @@ corrVal(int running) {
 	     ch->off1= ch->off2= 0; break;
 	 }
       }
-      
+
       // Setup vv->*
       switch (vv->typ) {
        case 1:
@@ -705,7 +670,7 @@ corrVal(int running) {
 	  break;
       }
    }
-   
+
    // Check and limit amplitudes if -c option in use
    if (opt_c) {
       double tot_beat= 0, tot_other= 0;
@@ -727,17 +692,17 @@ corrVal(int running) {
 	    vv= &chan[a].v;
 	    if (vv->typ == 1)
 	       vv->amp *= adj_beat;
-	    else if (vv->typ) 	
+	    else if (vv->typ)
 	       vv->amp *= adj_other;
 	 }
       }
    }
-   
+
    // Setup Channel data from Voice data
    for (a= 0; a<N_CH; a++) {
       ch= &chan[a];
       vv= &ch->v;
-      
+
       // Setup ch->* from vv->*
       switch (vv->typ) {
 	 double freq1, freq2;
@@ -747,7 +712,7 @@ corrVal(int running) {
 	  if (opt_c) {
 	     ch->amp= vv->amp * ampAdjust(freq1);
 	     ch->amp2= vv->amp * ampAdjust(freq2);
-	  } else 
+	  } else
 	     ch->amp= ch->amp2= (int)vv->amp;
 	  ch->inc1= (int)(freq1 / out_rate * ST_SIZ * 65536);
 	  ch->inc2= (int)(freq2 / out_rate * ST_SIZ * 65536);
@@ -775,15 +740,15 @@ corrVal(int running) {
 	  ch->amp= (int)vv->amp;
 	  ch->inc1= (int)((vv->carr + vv->res/2) / out_rate * ST_SIZ * 65536);
 	  ch->inc2= (int)((vv->carr - vv->res/2) / out_rate * ST_SIZ * 65536);
-	  if (ch->inc1 > ch->inc2) 
+	  if (ch->inc1 > ch->inc2)
 	     ch->inc2= -ch->inc2;
-	  else 
+	  else
 	     ch->inc1= -ch->inc1;
 	  break;
       }
    }
-}       
-      
+}
+
 //
 //	Setup audio device
 //
@@ -791,7 +756,6 @@ corrVal(int running) {
 static int
 setup_device(void) {
 
-  // Handle output to files and pipes
   out_fd= 1;		// stdout
   out_blen= out_rate * 2 / out_prate;		// 10 fragments a second by default
   while (out_blen & (out_blen-1)) out_blen &= out_blen-1;		// Make power of two
@@ -810,17 +774,15 @@ setup_device(void) {
 }
 
 //
-//	Read a line, discarding blank lines and comments.  Rets:
-//	Another line?  Comments starting with '##' are displayed on
-//	stderr.
-//   
+//	Read a line, discarding blank lines and comments
+//
 
-static int 
+static int
 readLine() {
    char *p;
    char *endl;
    size_t llin;
-   
+
    while (1) {
       lin= buf;
       endl = strchr(in_text, '\n');
@@ -832,9 +794,9 @@ readLine() {
       memcpy(buf, in_text, llin);
       buf[llin] = 0;
       in_text += llin;
-      
+
       in_lin++;
-      
+
       while (isspace(*lin)) lin++;
       p= strchr(lin, '#');
       p= p ? p : strchr(lin, 0);
@@ -870,7 +832,7 @@ getWord() {
 //	Bad sequence file
 //
 
-static void 
+static void
 badSeq(void) {
   error("Bad sequence file content at line: %d\n  %s", in_lin, lin_copy);
 }
@@ -882,20 +844,17 @@ badSeq(void) {
 
 static int
 readSeq(const char *text) {
-   // Setup a 'now' value to use for NOW in the sequence file
    int start= 1;
    now= 0;
-   
+
    in_text = text;
    in_lin= 0;
-   
+
    while (readLine()) {
       char *p= lin;
 
-      // Blank lines
       if (!*p) continue;
-      
-      // Look for options
+
       if (*p == '-') {
 	 if (!start) {
 	    error("Options are only permitted at start of sequence file:\n  %s", p);
@@ -906,16 +865,15 @@ readSeq(const char *text) {
 	 continue;
       }
 
-      // Check to see if it fits the form of <name>:<white-space>
       start= 0;
-      if (!isalpha(*p)) 
+      if (!isalpha(*p))
 	 p= 0;
       else {
 	 while (isalnum(*p) || *p == '_' || *p == '-') p++;
-	 if (*p++ != ':' || !isspace(*p)) 
+	 if (*p++ != ':' || !isspace(*p))
 	    p= 0;
       }
-      
+
       if (p) {
 	 if(readNameDef() < 0)
 	     return -1;
@@ -927,16 +885,8 @@ readSeq(const char *text) {
    return 0;
 }
 
-
-//
-//	Fill in all the correct information for the Periods, assuming
-//	they have just been loaded using readTimeLine()
-//
-
-
 static int
 correctPeriods() {
-  // Get times all correct
   {
     Period *pp= per;
     do {
@@ -949,7 +899,6 @@ correctPeriods() {
     } while (pp != per);
   }
 
-  // Make sure that the transitional periods each have enough time
   {
     Period *pp= per;
     do {
@@ -970,8 +919,6 @@ correctPeriods() {
     } while (pp != per);
   }
 
-  // Fill in all the voice arrays, and sort out details of
-  // transitional periods
   {
     Period *pp= per;
     do {
@@ -991,7 +938,6 @@ correctPeriods() {
 	memcpy(pp->v0, pp->prv->v1, sizeof(pp->v0));
 	memcpy(qq->v1, qq->nxt->v0, sizeof(qq->v1));
 
-	// Special handling for bells
 	for (a= 0; a<N_CH; a++) {
 	  if (pp->v0[a].typ == 3 && pp->fi != -3)
 	    pp->v0[a].typ= 0;
@@ -999,14 +945,12 @@ correctPeriods() {
 	  if (qq->v1[a].typ == 3 && pp->fi == -3)
 	    qq->v1[a].typ= 0;
 	}
-	      
+
 	fo= pp->prv->fo;
 	fi= qq->nxt->fi;
 
-	// Special handling for -> slides:
-	//   always slide, and stretch slide if possible
 	if (pp->fi == -3) {
-	  fo= fi= 2;		// Force slides for ->
+	  fo= fi= 2;
 	  for (a= 0; a<N_CH; a++) {
 	    Voice *vp= &pp->v0[a];
 	    Voice *vq= &qq->v1[a];
@@ -1025,24 +969,24 @@ correctPeriods() {
 	for (a= 0; a<N_CH; a++) {
 	  Voice *vp= &pp->v1[a];
 	  Voice *vq= &qq->v0[a];
-	  if ((fo == 0 || fi == 0) ||		// Fade in/out to silence
-	      (vp->typ != vq->typ) ||		// Different types
-	      ((fo == 1 || fi == 1) &&		// Fade thru, but different pitches
-	       (vp->typ == 1 || vp->typ < 0) && 
+	  if ((fo == 0 || fi == 0) ||
+	      (vp->typ != vq->typ) ||
+	      ((fo == 1 || fi == 1) &&
+	       (vp->typ == 1 || vp->typ < 0) &&
 	       (vp->carr != vq->carr || vp->res != vq->res))
 	      ) {
-	    vp->amp= vq->amp= 0;		// To silence
-	    midpt= 1;				// Definitely need the mid-point
+	    vp->amp= vq->amp= 0;
+	    midpt= 1;
 
-	    if (vq->typ == 3) {	 		// Special handling for bells
-	      vq->amp= qq->v1[a].amp; 
+	    if (vq->typ == 3) {
+	      vq->amp= qq->v1[a].amp;
 	      qq->nxt->v0[a].typ= qq->nxt->v1[a].typ= 0;
 	    }
 	  }
-	  else if (vp->typ == 3) {		// Else smooth transition - for bells not so smooth
+	  else if (vp->typ == 3) {
 	    qq->v0[a].typ= qq->v1[a].typ= 0;
 	  }
-	  else {				// Else smooth transition
+	  else {
 	    vp->amp= vq->amp= (vp->amp + vq->amp) / 2;
 	    if (vp->typ == 1 || vp->typ == 4 || vp->typ < 0) {
 	      vp->carr= vq->carr= (vp->carr + vq->carr) / 2;
@@ -1051,7 +995,6 @@ correctPeriods() {
 	  }
 	}
 
-	// If we don't really need the mid-point, then get rid of it
 	if (!midpt) {
 	  memcpy(pp->v1, qq->v1, sizeof(pp->v1));
 	  qq->prv->nxt= qq->nxt;
@@ -1065,7 +1008,6 @@ correctPeriods() {
     } while (pp != per);
   }
 
-  // Clear out zero length sections, and duplicate sections
   {
     Period *pp;
     while (per != per->nxt) {
@@ -1090,11 +1032,10 @@ correctPeriods() {
     }
   }
 
-  // Make sure that the total is 24 hours only (not more !)
   if (per->nxt != per) {
     int tot= 0;
     Period *pp= per;
-    
+
     do {
       tot += t_per0(pp->tim, pp->nxt->tim);
       pp= pp->nxt;
@@ -1108,7 +1049,7 @@ correctPeriods() {
   return 0;
 }
 
-static int 
+static int
 voicesEq(Voice *v0, Voice *v1) {
   int a= N_CH;
 
@@ -1158,10 +1099,6 @@ free_namedef(NameDef *n)
     return nn;
 }
 
-//
-//	Read a name definition
-//
-
 static int
 readNameDef() {
   char *p, *q;
@@ -1186,8 +1123,7 @@ readNameDef() {
     }
   }
 
-  // Waveform definition ?
-  if (0 == memcmp(p, "wave", 4) && 
+  if (0 == memcmp(p, "wave", 4) &&
       isdigit(p[4]) &&
       isdigit(p[5]) &&
       !p[6]) {
@@ -1209,7 +1145,7 @@ readNameDef() {
 	return -1;
      }
      waves[ii]= arr;
-     
+
      while ((p= getWord())) {
 	double dd;
 	char dmy;
@@ -1242,17 +1178,15 @@ readNameDef() {
 	return -1;
      }
 
-     // Adjust to range 0-1
      for (dp= dp0; dp < dp1; dp++)
 	*dp= (*dp - dmin) / (dmax - dmin);
 
      if(sinc_interpolate(dp0, np, arr) < 0)
 	 return -1;
-     
-     return 0;
-  } 
 
-  // Must be block or tone-set, then, so put into a NameDef
+     return 0;
+  }
+
   nd= (NameDef*)Alloc(sizeof(NameDef));
   if(nd == NULL)
       return -1;
@@ -1260,11 +1194,10 @@ readNameDef() {
   if(nd->name == NULL)
       return -1;
 
-  // Block definition ?
   if (*lin == '{') {
     BlockDef *bd, **prvp;
-    if (!(p= getWord()) || 
-	0 != strcmp(p, "{") || 
+    if (!(p= getWord()) ||
+	0 != strcmp(p, "{") ||
 	0 != (p= getWord())) {
       free_namedef(nd);
       badSeq();
@@ -1272,11 +1205,11 @@ readNameDef() {
     }
 
     prvp= &nd->blk;
-    
+
     while (readLine()) {
       if (*lin == '}') {
-	if (!(p= getWord()) || 
-	    0 != strcmp(p, "}") || 
+	if (!(p= getWord()) ||
+	    0 != strcmp(p, "}") ||
 	    0 != (p= getWord())) {
 	  free_namedef(nd);
 	  badSeq();
@@ -1290,14 +1223,14 @@ readNameDef() {
 	nd->nxt= nlist; nlist= nd;
 	return 0;
       }
-      
+
       if (*lin != '+') {
 	free_namedef(nd);
 	error("All lines in the block must have relative time, line %d:\n  %s",
 	      in_lin, lin_copy);
 	return -1;
       }
-      
+
       bd= (BlockDef*) Alloc(sizeof(*bd));
       if(bd == NULL)
 	  return -1;
@@ -1306,20 +1239,17 @@ readNameDef() {
       if(bd->lin == NULL)
 	  return -1;
     }
-    
-    // Hit EOF before }
+
     free_namedef(nd);
     error("End-of-file within block definition (missing '}')");
     return -1;
   }
 
-  // Normal line-definition
   for (ch= 0; ch < N_CH && (p= getWord()); ch++) {
     char dmy;
     double amp, carr, res;
     int wave;
 
-    // Interpret word into Voice nd->vv[ch]
     if (0 == strcmp(p, "-")) continue;
     if (1 == sscanf(p, "pink/%lf %c", &amp, &dmy)) {
        nd->vv[ch].typ= 2;
@@ -1352,28 +1282,28 @@ readNameDef() {
        nd->vv[ch].typ= -1-wave;
        nd->vv[ch].carr= carr;
        nd->vv[ch].res= res;
-       nd->vv[ch].amp= AMP_DA(amp);	
+       nd->vv[ch].amp= AMP_DA(amp);
        continue;
     }
     if (3 == sscanf(p, "%lf%lf/%lf %c", &carr, &res, &amp, &dmy)) {
       nd->vv[ch].typ= 1;
       nd->vv[ch].carr= carr;
       nd->vv[ch].res= res;
-      nd->vv[ch].amp= AMP_DA(amp);	
+      nd->vv[ch].amp= AMP_DA(amp);
       continue;
     }
     if (2 == sscanf(p, "%lf/%lf %c", &carr, &amp, &dmy)) {
       nd->vv[ch].typ= 1;
       nd->vv[ch].carr= carr;
       nd->vv[ch].res= 0;
-      nd->vv[ch].amp= AMP_DA(amp);	
+      nd->vv[ch].amp= AMP_DA(amp);
       continue;
     }
     if (3 == sscanf(p, "spin:%lf%lf/%lf %c", &carr, &res, &amp, &dmy)) {
       nd->vv[ch].typ= 4;
       nd->vv[ch].carr= carr;
       nd->vv[ch].res= res;
-      nd->vv[ch].amp= AMP_DA(amp);	
+      nd->vv[ch].amp= AMP_DA(amp);
       continue;
     }
     free_namedef(nd);
@@ -1382,20 +1312,12 @@ readNameDef() {
   }
   nd->nxt= nlist; nlist= nd;
   return 0;
-}  
+}
 
-//
-//	Bad time
-//
-
-static void 
+static void
 badTime(char *tim) {
   error("Badly constructed time \"%s\", line %d:\n  %s", tim, in_lin, lin_copy);
 }
-
-//
-//	Read a time-line of either type
-//
 
 static int
 readTimeLine() {
@@ -1412,8 +1334,7 @@ readTimeLine() {
       return -1;
   }
   tim_p= p;
-  
-  // Read the time represented
+
   tim= -1;
   if (0 == memcmp(p, "NOW", 3)) {
     last_abs_time= tim= now;
@@ -1442,20 +1363,20 @@ readTimeLine() {
     }
     p += nn;
 
-    if (tim == -1) 
+    if (tim == -1)
       last_abs_time= tim= rtim;
-    else 
+    else
       tim= (tim + rtim) % H24;
   }
 
-  if (fast_tim0 < 0) fast_tim0= tim;		// First time
-  fast_tim1= tim;				// Last time
-      
+  if (fast_tim0 < 0) fast_tim0= tim;
+  fast_tim1= tim;
+
   if (!(p= getWord())) {
       badSeq();
       return -1;
   }
-      
+
   fi= fo= 1;
   if (!isalpha(*p)) {
     switch (p[0]) {
@@ -1480,17 +1401,16 @@ readTimeLine() {
 	return -1;
     }
   }
-      
+
   for (nd= nlist; nd && 0 != strcmp(p, nd->name); nd= nd->nxt) ;
   if (!nd) {
       error("Name \"%s\" not defined, line %d:\n  %s", p, in_lin, lin_copy);
       return -1;
   }
 
-  // Check for block name-def
   if (nd->blk) {
     BlockDef *bd= nd->blk;
-    char *prep= StrDup(tim_p);		// Put this at the start of each line
+    char *prep= StrDup(tim_p);
     if(prep == NULL)
 	return -1;
 
@@ -1498,7 +1418,7 @@ readTimeLine() {
       lin= buf; lin_copy= buf_copy;
       sprintf(lin, "%s%s", prep, bd->lin);
       strcpy(lin_copy, lin);
-      if(readTimeLine() < 0) {		// This may recurse, and that's why we're StrDuping the string
+      if(readTimeLine() < 0) {
 	  free(prep);
 	  return -1;
       }
@@ -1507,15 +1427,14 @@ readTimeLine() {
     free(prep);
     return 0;
   }
-      
-  // Normal name-def
+
   pp= (Period*)Alloc(sizeof(*pp));
   if(pp == NULL)
       return -1;
   pp->tim= tim;
   pp->fi= fi;
   pp->fo= fo;
-      
+
   memcpy(pp->v0, nd->vv, N_CH * sizeof(Voice));
   memcpy(pp->v1, nd->vv, N_CH * sizeof(Voice));
 
@@ -1526,11 +1445,10 @@ readTimeLine() {
     pp->prv->nxt= pp->nxt->prv= pp;
   }
 
-  // Automatically add a transitional period
   pp= (Period*)Alloc(sizeof(*pp));
   if(pp == NULL)
       return -1;
-  pp->fi= -2;		// Unspecified transition
+  pp->fi= -2;
   pp->nxt= per; pp->prv= per->prv;
   pp->prv->nxt= pp->nxt->prv= pp;
 
@@ -1539,14 +1457,14 @@ readTimeLine() {
 	badSeq();
 	return -1;
     }
-    pp->fi= -3;		// Special '->' transition
+    pp->fi= -3;
     pp->tim= tim;
   }
   return 0;
 }
 
 static int
-readTime(char *p, int *timp) {		// Rets chars consumed, or 0 error
+readTime(char *p, int *timp) {
   int nn, hh, mm, ss;
 
   if (3 > sscanf(p, "%2d:%2d:%2d%n", &hh, &mm, &ss, &nn)) {
@@ -1562,28 +1480,13 @@ readTime(char *p, int *timp) {		// Rets chars consumed, or 0 error
   return nn;
 }
 
-//
-//	Takes a set of points and repeats them twice, inverting the
-//	second set, and then interpolates them using a periodic sinc
-//	function (see http://www-ccrma.stanford.edu/~jos/resample/)
-//	and writes them to arr[] in the same format as the sin_table[].
-//
-
 static int sinc_interpolate(double *dp, int np, int *arr) {
-   double *sinc;	// Temporary sinc-table
-   double *out;		// Temporary output table
+   double *sinc;
+   double *out;
    int a, b;
    double dmax, dmin;
    double adj, off;
 
-   // Generate a modified periodic sin(x)/x function to be used for
-   // each of the points.  Really this should be sin(x)/x modified
-   // by the sum of an endless series.  However, this doesn't
-   // converge very quickly, so to save time I'm approximating this
-   // series by 1-4*t*t where t ranges from 0 to 0.5 over the first
-   // half of the periodic cycle.  If you do the maths, this is at
-   // most 5% out.  This will have to do - it's smooth, and I don't
-   // know enough maths to make this series converge quicker.
    sinc= (double *)Alloc(ST_SIZ * sizeof(double));
    if(sinc == NULL)
        return -1;
@@ -1597,8 +1500,7 @@ static int sinc_interpolate(double *dp, int np, int *arr) {
       sinc[a]= vv;
       sinc[ST_SIZ-a]= vv;
    }
-   
-   // Build waveform into buffer
+
    out= (double *)Alloc(ST_SIZ * sizeof(double));
    if(out == NULL) {
        free(sinc);
@@ -1613,14 +1515,12 @@ static int sinc_interpolate(double *dp, int np, int *arr) {
       }
    }
 
-   // Look for maximum for normalization
    dmax= dmin= 0;
    for (a= 0; a<ST_SIZ; a++) {
       if (out[a] > dmax) dmax= out[a];
       if (out[a] < dmin) dmin= out[a];
    }
 
-   // Write out to output buffer
    off= -0.5 * (dmax + dmin);
    adj= ST_AMP / ((dmax - dmin) / 2);
    for (a= 0; a<ST_SIZ; a++)
@@ -1630,8 +1530,6 @@ static int sinc_interpolate(double *dp, int np, int *arr) {
    free(out);
    return 0;
 }
-
-// END //
 
 /* NG: Conversion to a library: entry points */
 
@@ -1644,12 +1542,6 @@ sbagen_init(void)
     return 0;
 }
 
-/*
- * rate: sample rate; default: 44100; option -r
- * prate: frequency recalculation, default: 10, option -R
- * fade: fade time (ms), default: 60000, option -F
- * roll: headphone roll-off compensation, option -c
- */
 int
 sbagen_set_parameters(int rate, int prate, int fade, const char *roll)
 {
@@ -1724,7 +1616,6 @@ sbagen_get_error(void)
 #include <assert.h>
 #include <jni.h>
 #include <android/log.h>
-#include "tmp/sbagen.h"
 
 static void
 die(JNIEnv *env, char c)
@@ -1743,7 +1634,7 @@ die(JNIEnv *env, char c)
 }
 
 void
-Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1init(
+Java_sbgplay_binaural_in_Binaural_1decoder_sbagen_1init(
     JNIEnv *env, jobject self)
 {
     setbuf(stdout, NULL);
@@ -1755,7 +1646,7 @@ Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1init(
 }
 
 void
-Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1set_1parameters(
+Java_sbgplay_binaural_in_Binaural_1decoder_sbagen_1set_1parameters(
     JNIEnv *env, jobject self,
     jint rate, jint prate, jint fade, jstring jroll)
 {
@@ -1776,14 +1667,14 @@ Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1set_1parameters(
 }
 
 void
-Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1exit(
+Java_sbgplay_binaural_in_Binaural_1decoder_sbagen_1exit(
     JNIEnv *env, jobject self)
 {
     sbagen_exit();
 }
 
 void
-Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1parse_1seq(
+Java_sbgplay_binaural_in_Binaural_1decoder_sbagen_1parse_1seq(
     JNIEnv *env, jobject self, jstring jseq)
 {
     const char *seq;
@@ -1798,7 +1689,7 @@ Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1parse_1seq(
 }
 
 void
-Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1free_1seq(
+Java_sbgplay_binaural_in_Binaural_1decoder_sbagen_1free_1seq(
     JNIEnv *env, jobject self)
 {
     sbagen_free_seq();
@@ -1826,7 +1717,7 @@ writeOut(char *buf, int siz)
 }
 
 void
-Java_org_cigaes_binaural_1player_Binaural_1decoder_sbagen_1run(
+Java_sbgplay_binaural_in_Binaural_1decoder_sbagen_1run(
     JNIEnv *env, jobject self)
 {
     jclass class;
@@ -1856,7 +1747,7 @@ writeOut(char *buf, int siz) {
     return(-1);
 }
 
-int 
+int
 main(int argc, char **argv)
 {
     int i, l;
